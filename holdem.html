@@ -1,0 +1,1304 @@
+<!DOCTYPE html>
+<html lang="ko">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🃏 한게임 홀덤 포커 - 9인 테이블</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/phaser/3.70.0/phaser.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Malgun Gothic', 'Segoe UI', sans-serif;
+            background: linear-gradient(135deg, #0f0c29 0%, #302b63 50%, #24243e 100%);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 10px;
+            overflow-x: hidden;
+        }
+
+        .header {
+            display: flex;
+            align-items: center;
+            gap: 20px;
+            margin-bottom: 10px;
+        }
+
+        .title {
+            color: #ffd700;
+            font-size: 2rem;
+            font-weight: bold;
+            text-shadow: 0 0 20px rgba(255, 215, 0, 0.5),
+                0 4px 8px rgba(0, 0, 0, 0.5);
+            letter-spacing: 2px;
+        }
+
+        .game-info {
+            display: flex;
+            gap: 20px;
+            background: rgba(0, 0, 0, 0.5);
+            padding: 10px 25px;
+            border-radius: 30px;
+            border: 1px solid rgba(255, 215, 0, 0.3);
+        }
+
+        .info-item {
+            color: white;
+            font-size: 0.95rem;
+        }
+
+        .info-item span {
+            color: #4ade80;
+            font-weight: bold;
+        }
+
+        #game-container {
+            position: relative;
+            border-radius: 20px;
+            overflow: hidden;
+            box-shadow: 0 25px 80px rgba(0, 0, 0, 0.6),
+                0 0 60px rgba(255, 215, 0, 0.15);
+        }
+
+        .controls {
+            margin-top: 15px;
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            justify-content: center;
+            max-width: 1200px;
+        }
+
+        .btn {
+            padding: 12px 24px;
+            font-size: 0.95rem;
+            font-weight: bold;
+            border: none;
+            border-radius: 12px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            min-width: 80px;
+        }
+
+        .btn-die {
+            background: linear-gradient(135deg, #6b7280, #4b5563);
+            color: white;
+            box-shadow: 0 4px 15px rgba(107, 114, 128, 0.4);
+        }
+
+        .btn-check {
+            background: linear-gradient(135deg, #8b5cf6, #7c3aed);
+            color: white;
+            box-shadow: 0 4px 15px rgba(139, 92, 246, 0.4);
+        }
+
+        .btn-call {
+            background: linear-gradient(135deg, #3b82f6, #2563eb);
+            color: white;
+            box-shadow: 0 4px 15px rgba(59, 130, 246, 0.4);
+        }
+
+        .btn-pping {
+            background: linear-gradient(135deg, #14b8a6, #0d9488);
+            color: white;
+            box-shadow: 0 4px 15px rgba(20, 184, 166, 0.4);
+        }
+
+        .btn-ddadang {
+            background: linear-gradient(135deg, #f59e0b, #d97706);
+            color: white;
+            box-shadow: 0 4px 15px rgba(245, 158, 11, 0.4);
+        }
+
+        .btn-half {
+            background: linear-gradient(135deg, #22c55e, #16a34a);
+            color: white;
+            box-shadow: 0 4px 15px rgba(34, 197, 94, 0.4);
+        }
+
+        .btn-full {
+            background: linear-gradient(135deg, #ec4899, #db2777);
+            color: white;
+            box-shadow: 0 4px 15px rgba(236, 72, 153, 0.4);
+        }
+
+        .btn-allin {
+            background: linear-gradient(135deg, #ef4444, #dc2626);
+            color: white;
+            box-shadow: 0 4px 15px rgba(239, 68, 68, 0.4);
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+
+            0%,
+            100% {
+                box-shadow: 0 4px 15px rgba(239, 68, 68, 0.4);
+            }
+
+            50% {
+                box-shadow: 0 4px 25px rgba(239, 68, 68, 0.8);
+            }
+        }
+
+        .btn-newgame {
+            background: linear-gradient(135deg, #ffd700, #f59e0b);
+            color: #1a1a2e;
+            box-shadow: 0 4px 15px rgba(255, 215, 0, 0.4);
+        }
+
+        .btn:hover:not(:disabled) {
+            transform: translateY(-2px);
+            filter: brightness(1.1);
+        }
+
+        .btn:active:not(:disabled) {
+            transform: translateY(0);
+        }
+
+        .btn:disabled {
+            opacity: 0.4;
+            cursor: not-allowed;
+            transform: none !important;
+            filter: grayscale(0.5);
+        }
+
+        .message-overlay {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(0, 0, 0, 0.95);
+            padding: 25px 50px;
+            border-radius: 20px;
+            color: white;
+            font-size: 1.4rem;
+            text-align: center;
+            z-index: 100;
+            display: none;
+            border: 2px solid #ffd700;
+            box-shadow: 0 0 50px rgba(255, 215, 0, 0.3);
+        }
+
+        .message-overlay.show {
+            display: block;
+            animation: fadeIn 0.3s ease;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translate(-50%, -50%) scale(0.9);
+            }
+
+            to {
+                opacity: 1;
+                transform: translate(-50%, -50%) scale(1);
+            }
+        }
+
+        .hand-rank {
+            font-size: 1rem;
+            color: #4ade80;
+            margin-top: 10px;
+        }
+
+        .bet-info {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            background: rgba(0, 0, 0, 0.5);
+            padding: 8px 16px;
+            border-radius: 20px;
+            color: white;
+            font-size: 0.9rem;
+        }
+
+        .bet-info span {
+            color: #ffd700;
+            font-weight: bold;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="header">
+        <h1 class="title">♠ 한게임 홀덤 ♥</h1>
+        <div class="game-info">
+            <div class="info-item">팟: <span id="pot-display">$0</span></div>
+            <div class="info-item">내 칩: <span id="my-chips">$10,000</span></div>
+            <div class="info-item">현재 베팅: <span id="current-bet">$0</span></div>
+            <div class="info-item">단계: <span id="game-phase">대기중</span></div>
+        </div>
+    </div>
+
+    <div id="game-container">
+        <div class="message-overlay" id="message-overlay">
+            <div id="message-text"></div>
+            <div class="hand-rank" id="hand-rank"></div>
+        </div>
+    </div>
+
+    <div class="controls">
+        <button class="btn btn-die" id="btn-die" onclick="game.die()">다이</button>
+        <button class="btn btn-check" id="btn-check" onclick="game.check()">체크</button>
+        <button class="btn btn-call" id="btn-call" onclick="game.call()">콜</button>
+        <button class="btn btn-pping" id="btn-pping" onclick="game.pping()">삥</button>
+        <button class="btn btn-ddadang" id="btn-ddadang" onclick="game.ddadang()">따당</button>
+        <button class="btn btn-half" id="btn-half" onclick="game.half()">하프</button>
+        <button class="btn btn-full" id="btn-full" onclick="game.full()">풀</button>
+        <button class="btn btn-allin" id="btn-allin" onclick="game.allIn()">올인</button>
+        <div class="bet-info">콜 금액: <span id="call-amount">$0</span></div>
+        <button class="btn btn-newgame" id="btn-newgame" onclick="game.newRound()">새 게임</button>
+    </div>
+
+    <script>
+        // =====================================================
+        // 상수 정의
+        // =====================================================
+        const SUITS = ['♠', '♥', '♦', '♣'];
+        const RANKS = ['2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K', 'A'];
+        const RANK_VALUES = { '2': 2, '3': 3, '4': 4, '5': 5, '6': 6, '7': 7, '8': 8, '9': 9, '10': 10, 'J': 11, 'Q': 12, 'K': 13, 'A': 14 };
+
+        // 9인 플레이어 좌석 위치 (타원형 배치)
+        const SEAT_POSITIONS = [
+            { x: 600, y: 680, name: '나', isHuman: true },    // 0: 플레이어 (하단 중앙)
+            { x: 250, y: 600, name: 'AI-1', isHuman: false }, // 1: 좌하
+            { x: 100, y: 450, name: 'AI-2', isHuman: false }, // 2: 좌중
+            { x: 100, y: 280, name: 'AI-3', isHuman: false }, // 3: 좌상
+            { x: 300, y: 130, name: 'AI-4', isHuman: false }, // 4: 상좌
+            { x: 600, y: 80, name: 'AI-5', isHuman: false },  // 5: 상중
+            { x: 900, y: 130, name: 'AI-6', isHuman: false }, // 6: 상우
+            { x: 1100, y: 280, name: 'AI-7', isHuman: false },// 7: 우상
+            { x: 1100, y: 450, name: 'AI-8', isHuman: false },// 8: 우중
+        ];
+
+        // AI 플레이 스타일
+        const AI_STYLES = ['tight-aggressive', 'loose-aggressive', 'tight-passive', 'loose-passive',
+            'tight-aggressive', 'loose-passive', 'tight-passive', 'loose-aggressive'];
+
+        // =====================================================
+        // 카드 및 덱 클래스
+        // =====================================================
+        class Card {
+            constructor(suit, rank) {
+                this.suit = suit;
+                this.rank = rank;
+                this.value = RANK_VALUES[rank];
+            }
+            toString() { return `${this.rank}${this.suit}`; }
+            isRed() { return this.suit === '♥' || this.suit === '♦'; }
+        }
+
+        class Deck {
+            constructor() { this.reset(); }
+            reset() {
+                this.cards = [];
+                for (let suit of SUITS) {
+                    for (let rank of RANKS) {
+                        this.cards.push(new Card(suit, rank));
+                    }
+                }
+                this.shuffle();
+            }
+            shuffle() {
+                for (let i = this.cards.length - 1; i > 0; i--) {
+                    const j = Math.floor(Math.random() * (i + 1));
+                    [this.cards[i], this.cards[j]] = [this.cards[j], this.cards[i]];
+                }
+            }
+            draw() { return this.cards.pop(); }
+        }
+
+        // =====================================================
+        // 플레이어 클래스
+        // =====================================================
+        class Player {
+            constructor(id, name, chips, isHuman, aiStyle = null) {
+                this.id = id;
+                this.name = name;
+                this.chips = chips;
+                this.cards = [];
+                this.bet = 0;
+                this.totalBet = 0;
+                this.folded = false;
+                this.allIn = false;
+                this.isHuman = isHuman;
+                this.aiStyle = aiStyle;
+                this.isActive = true;
+            }
+            reset() {
+                this.cards = [];
+                this.bet = 0;
+                this.totalBet = 0;
+                this.folded = false;
+                this.allIn = false;
+            }
+        }
+
+        // =====================================================
+        // 핸드 평가
+        // =====================================================
+        class HandEvaluator {
+            static evaluate(cards) {
+                if (cards.length < 5) return { rank: 0, name: 'No Hand', kickers: [] };
+
+                const allCombinations = this.getCombinations(cards, 5);
+                let bestHand = null;
+                let bestRank = 0;
+
+                for (let combo of allCombinations) {
+                    const result = this.evaluateFiveCards(combo);
+                    if (result.rank > bestRank ||
+                        (result.rank === bestRank && this.compareKickers(result.kickers, bestHand?.kickers || []) > 0)) {
+                        bestRank = result.rank;
+                        bestHand = result;
+                    }
+                }
+                return bestHand || { rank: 0, name: 'No Hand', kickers: [] };
+            }
+
+            static getCombinations(arr, k) {
+                const result = [];
+                const combine = (start, combo) => {
+                    if (combo.length === k) { result.push([...combo]); return; }
+                    for (let i = start; i < arr.length; i++) {
+                        combo.push(arr[i]);
+                        combine(i + 1, combo);
+                        combo.pop();
+                    }
+                };
+                combine(0, []);
+                return result;
+            }
+
+            static evaluateFiveCards(cards) {
+                const sorted = [...cards].sort((a, b) => b.value - a.value);
+                const values = sorted.map(c => c.value);
+                const suits = sorted.map(c => c.suit);
+
+                const isFlush = suits.every(s => s === suits[0]);
+                const isStraight = this.checkStraight(values);
+                const isLowStraight = values.includes(14) && values.includes(2) && values.includes(3) && values.includes(4) && values.includes(5);
+
+                const valueCounts = {};
+                values.forEach(v => valueCounts[v] = (valueCounts[v] || 0) + 1);
+                const counts = Object.values(valueCounts).sort((a, b) => b - a);
+
+                if (isFlush && isStraight && values[0] === 14) return { rank: 10, name: '로얄 스트레이트 플러시', kickers: values };
+                if (isFlush && (isStraight || isLowStraight)) return { rank: 9, name: '스트레이트 플러시', kickers: isLowStraight ? [5, 4, 3, 2, 1] : values };
+                if (counts[0] === 4) return { rank: 8, name: '포카드', kickers: this.sortByCount(valueCounts) };
+                if (counts[0] === 3 && counts[1] === 2) return { rank: 7, name: '풀하우스', kickers: this.sortByCount(valueCounts) };
+                if (isFlush) return { rank: 6, name: '플러시', kickers: values };
+                if (isStraight || isLowStraight) return { rank: 5, name: '스트레이트', kickers: isLowStraight ? [5, 4, 3, 2, 1] : values };
+                if (counts[0] === 3) return { rank: 4, name: '트리플', kickers: this.sortByCount(valueCounts) };
+                if (counts[0] === 2 && counts[1] === 2) return { rank: 3, name: '투페어', kickers: this.sortByCount(valueCounts) };
+                if (counts[0] === 2) return { rank: 2, name: '원페어', kickers: this.sortByCount(valueCounts) };
+                return { rank: 1, name: '하이카드', kickers: values };
+            }
+
+            static sortByCount(valueCounts) {
+                return Object.entries(valueCounts)
+                    .sort((a, b) => b[1] - a[1] || b[0] - a[0])
+                    .map(e => parseInt(e[0]));
+            }
+
+            static checkStraight(values) {
+                const unique = [...new Set(values)].sort((a, b) => b - a);
+                if (unique.length < 5) return false;
+                for (let i = 0; i < 4; i++) {
+                    if (unique[i] - unique[i + 1] !== 1) return false;
+                }
+                return true;
+            }
+
+            static compareKickers(a, b) {
+                for (let i = 0; i < Math.min(a.length, b.length); i++) {
+                    if (a[i] !== b[i]) return a[i] - b[i];
+                }
+                return 0;
+            }
+
+            static compareHands(h1, h2) {
+                if (h1.rank !== h2.rank) return h1.rank - h2.rank;
+                return this.compareKickers(h1.kickers, h2.kickers);
+            }
+        }
+
+        // =====================================================
+        // Phaser 씬
+        // =====================================================
+        class PokerScene extends Phaser.Scene {
+            constructor() {
+                super({ key: 'PokerScene' });
+                this.cardGraphics = [];
+                this.playerGraphics = [];
+                this.actionBubbles = [];
+                this.dealerButton = null;
+            }
+
+            create() {
+                // 배경 테이블
+                this.add.ellipse(600, 400, 1000, 600, 0x0d4f2f);
+                this.add.ellipse(600, 400, 950, 560, 0x1a6b3d);
+                this.add.ellipse(600, 400, 900, 520, 0x228b22);
+
+                // 테이블 테두리
+                const border = this.add.graphics();
+                border.lineStyle(10, 0x8b4513);
+                border.strokeEllipse(600, 400, 1000, 600);
+                border.lineStyle(3, 0xd4af37);
+                border.strokeEllipse(600, 400, 980, 585);
+
+                // 팟 표시
+                this.potText = this.add.text(600, 380, 'POT: $0', {
+                    fontSize: '28px', fill: '#ffd700', fontStyle: 'bold',
+                    stroke: '#000', strokeThickness: 4
+                }).setOrigin(0.5);
+
+                // 플레이어 영역 초기화
+                this.createPlayerAreas();
+
+                // 딜러 버튼
+                this.dealerButton = this.add.container(0, 0);
+                const btnBg = this.add.circle(0, 0, 18, 0xffffff);
+                const btnText = this.add.text(0, 0, 'D', { fontSize: '16px', fill: '#000', fontStyle: 'bold' }).setOrigin(0.5);
+                this.dealerButton.add([btnBg, btnText]);
+                this.dealerButton.setVisible(false);
+            }
+
+            createPlayerAreas() {
+                SEAT_POSITIONS.forEach((pos, i) => {
+                    const container = this.add.container(pos.x, pos.y);
+
+                    // 플레이어 배경
+                    const bg = this.add.rectangle(0, 0, 140, 70, pos.isHuman ? 0x1e40af : 0x1f2937, 0.9);
+                    bg.setStrokeStyle(2, pos.isHuman ? 0x3b82f6 : 0x4b5563);
+
+                    // 이름
+                    const name = this.add.text(0, -20, pos.name, {
+                        fontSize: '14px', fill: pos.isHuman ? '#60a5fa' : '#9ca3af', fontStyle: 'bold'
+                    }).setOrigin(0.5);
+
+                    // 칩
+                    const chips = this.add.text(0, 5, '$10,000', {
+                        fontSize: '13px', fill: '#4ade80'
+                    }).setOrigin(0.5);
+
+                    // 상태/베팅
+                    const status = this.add.text(0, 25, '', {
+                        fontSize: '12px', fill: '#fbbf24'
+                    }).setOrigin(0.5);
+
+                    container.add([bg, name, chips, status]);
+                    container.setData('bg', bg);
+                    container.setData('name', name);
+                    container.setData('chips', chips);
+                    container.setData('status', status);
+
+                    this.playerGraphics[i] = container;
+                });
+            }
+
+            updatePlayer(index, player, isCurrentTurn = false) {
+                const container = this.playerGraphics[index];
+                if (!container) return;
+
+                const bg = container.getData('bg');
+                const chips = container.getData('chips');
+                const status = container.getData('status');
+
+                chips.setText(`$${player.chips.toLocaleString()}`);
+
+                if (player.folded) {
+                    bg.setFillStyle(0x374151, 0.5);
+                    status.setText('FOLD').setColor('#6b7280');
+                } else if (player.allIn) {
+                    bg.setFillStyle(0x7f1d1d, 0.9);
+                    status.setText('ALL IN!').setColor('#ef4444');
+                } else if (player.bet > 0) {
+                    status.setText(`$${player.bet.toLocaleString()}`).setColor('#fbbf24');
+                } else {
+                    status.setText('');
+                }
+
+                if (isCurrentTurn && !player.folded) {
+                    bg.setStrokeStyle(3, 0xffd700);
+                    this.tweens.add({
+                        targets: container,
+                        scaleX: 1.05,
+                        scaleY: 1.05,
+                        duration: 300,
+                        yoyo: true,
+                        repeat: -1
+                    });
+                } else {
+                    bg.setStrokeStyle(2, player.isHuman ? 0x3b82f6 : 0x4b5563);
+                    this.tweens.killTweensOf(container);
+                    container.setScale(1);
+                }
+            }
+
+            updatePot(amount) {
+                this.potText.setText(`POT: $${amount.toLocaleString()}`);
+            }
+
+            moveDealerButton(playerIndex) {
+                const pos = SEAT_POSITIONS[playerIndex];
+                this.dealerButton.setPosition(pos.x + 80, pos.y - 30);
+                this.dealerButton.setVisible(true);
+            }
+
+            createCard(x, y, card, faceDown = false, delay = 0) {
+                const container = this.add.container(x, y);
+                const cardWidth = 55, cardHeight = 80;
+
+                const bg = this.add.rectangle(0, 0, cardWidth, cardHeight, faceDown ? 0x1e3a5f : 0xffffff);
+                bg.setStrokeStyle(2, 0x333);
+                container.add(bg);
+
+                if (faceDown) {
+                    const pattern = this.add.graphics();
+                    pattern.fillStyle(0x2563eb, 1);
+                    for (let i = -20; i <= 20; i += 8) {
+                        for (let j = -30; j <= 30; j += 8) {
+                            pattern.fillRect(i - 2, j - 2, 4, 4);
+                        }
+                    }
+                    container.add(pattern);
+                } else {
+                    const color = card.isRed() ? '#dc2626' : '#1f2937';
+                    container.add(this.add.text(-20, -32, card.rank, { fontSize: '14px', fill: color, fontStyle: 'bold' }));
+                    container.add(this.add.text(-20, -16, card.suit, { fontSize: '12px', fill: color }));
+                    container.add(this.add.text(0, 5, card.suit, { fontSize: '28px', fill: color }).setOrigin(0.5));
+                }
+
+                container.setScale(0);
+                this.time.delayedCall(delay, () => {
+                    this.tweens.add({
+                        targets: container,
+                        scaleX: 1, scaleY: 1,
+                        duration: 200,
+                        ease: 'Back.out'
+                    });
+                });
+
+                this.cardGraphics.push(container);
+                return container;
+            }
+
+            showPlayerCards(playerIndex, cards, faceDown = false) {
+                const pos = SEAT_POSITIONS[playerIndex];
+                const offsetY = playerIndex === 0 ? -70 : (playerIndex < 5 ? 55 : 55);
+                cards.forEach((card, i) => {
+                    this.createCard(pos.x - 35 + i * 40, pos.y + offsetY, card, faceDown, i * 100);
+                });
+            }
+
+            showCommunityCards(cards) {
+                const startX = 400;
+                cards.forEach((card, i) => {
+                    if (!this.cardGraphics.find(c => c.getData('communityIndex') === i)) {
+                        const container = this.createCard(startX + i * 70, 400, card, false, i * 150);
+                        container.setData('communityIndex', i);
+                    }
+                });
+            }
+
+            revealPlayerCards(playerIndex, cards) {
+                const pos = SEAT_POSITIONS[playerIndex];
+                const offsetY = playerIndex === 0 ? -70 : (playerIndex < 5 ? 55 : 55);
+
+                // 기존 카드 찾아서 제거
+                const toRemove = this.cardGraphics.filter(c => {
+                    const bounds = c.getBounds();
+                    return Math.abs(bounds.centerX - pos.x) < 100 && Math.abs(bounds.centerY - (pos.y + offsetY)) < 50;
+                });
+
+                toRemove.forEach(c => {
+                    this.tweens.add({
+                        targets: c,
+                        scaleX: 0,
+                        duration: 150,
+                        onComplete: () => c.destroy()
+                    });
+                });
+
+                this.time.delayedCall(200, () => {
+                    cards.forEach((card, i) => {
+                        this.createCard(pos.x - 35 + i * 40, pos.y + offsetY, card, false, i * 100);
+                    });
+                });
+            }
+
+            clearCards() {
+                this.cardGraphics.forEach(c => c.destroy());
+                this.cardGraphics = [];
+            }
+
+            showActionBubble(playerIndex, actionText, actionType) {
+                const pos = SEAT_POSITIONS[playerIndex];
+
+                // 액션별 색상 및 스타일
+                const actionStyles = {
+                    'fold': { bg: 0x6b7280, text: '다이', emoji: '🚫' },
+                    'check': { bg: 0x8b5cf6, text: '체크', emoji: '✓' },
+                    'call': { bg: 0x3b82f6, text: '콜', emoji: '📞' },
+                    'pping': { bg: 0x14b8a6, text: '삥', emoji: '💵' },
+                    'raise': { bg: 0x22c55e, text: actionText, emoji: '⬆️' },
+                    'ddadang': { bg: 0xf59e0b, text: '따당', emoji: '🔥' },
+                    'half': { bg: 0x22c55e, text: '하프', emoji: '½' },
+                    'full': { bg: 0xec4899, text: '풀', emoji: '💰' },
+                    'allin': { bg: 0xef4444, text: '올인!', emoji: '🚀' }
+                };
+
+                const style = actionStyles[actionType] || actionStyles['call'];
+
+                // 버블 위치 계산 (플레이어 위치에 따라 조정)
+                let bubbleX = pos.x;
+                let bubbleY = pos.y;
+                if (playerIndex === 0) bubbleY -= 50;
+                else if (playerIndex <= 3) bubbleX += 90;
+                else if (playerIndex <= 5) bubbleY += 50;
+                else bubbleX -= 90;
+
+                // 컨테이너 생성
+                const container = this.add.container(bubbleX, bubbleY);
+
+                // 말풍선 배경
+                const bubbleWidth = 80;
+                const bubbleHeight = 35;
+                const bubble = this.add.graphics();
+                bubble.fillStyle(style.bg, 0.95);
+                bubble.fillRoundedRect(-bubbleWidth / 2, -bubbleHeight / 2, bubbleWidth, bubbleHeight, 10);
+                bubble.lineStyle(2, 0xffffff, 0.8);
+                bubble.strokeRoundedRect(-bubbleWidth / 2, -bubbleHeight / 2, bubbleWidth, bubbleHeight, 10);
+
+                // 텍스트
+                const text = this.add.text(0, 0, `${style.emoji} ${style.text}`, {
+                    fontSize: '14px',
+                    fill: '#ffffff',
+                    fontStyle: 'bold',
+                    stroke: '#000000',
+                    strokeThickness: 2
+                }).setOrigin(0.5);
+
+                container.add([bubble, text]);
+                container.setDepth(100);
+                container.setScale(0);
+                container.setAlpha(0);
+
+                // 등장 애니메이션
+                this.tweens.add({
+                    targets: container,
+                    scaleX: 1.2,
+                    scaleY: 1.2,
+                    alpha: 1,
+                    duration: 150,
+                    ease: 'Back.out',
+                    onComplete: () => {
+                        this.tweens.add({
+                            targets: container,
+                            scaleX: 1,
+                            scaleY: 1,
+                            duration: 100
+                        });
+                    }
+                });
+
+                // 사라지는 애니메이션 (1.5초 후)
+                this.time.delayedCall(1500, () => {
+                    this.tweens.add({
+                        targets: container,
+                        alpha: 0,
+                        y: container.y - 20,
+                        duration: 300,
+                        onComplete: () => container.destroy()
+                    });
+                });
+
+                this.actionBubbles.push(container);
+            }
+
+            clearActionBubbles() {
+                this.actionBubbles.forEach(b => b.destroy());
+                this.actionBubbles = [];
+            }
+
+            resetPlayerAreas() {
+                this.clearActionBubbles();
+                this.playerGraphics.forEach((container, i) => {
+                    const pos = SEAT_POSITIONS[i];
+                    const bg = container.getData('bg');
+                    const status = container.getData('status');
+                    bg.setFillStyle(pos.isHuman ? 0x1e40af : 0x1f2937, 0.9);
+                    bg.setStrokeStyle(2, pos.isHuman ? 0x3b82f6 : 0x4b5563);
+                    status.setText('');
+                    this.tweens.killTweensOf(container);
+                    container.setScale(1);
+                });
+            }
+        }
+
+        // =====================================================
+        // 메인 게임 클래스
+        // =====================================================
+        class HoldemGame {
+            constructor() {
+                this.config = {
+                    type: Phaser.AUTO,
+                    width: 1200,
+                    height: 800,
+                    parent: 'game-container',
+                    backgroundColor: '#1a1a2e',
+                    scene: PokerScene
+                };
+
+                this.phaserGame = new Phaser.Game(this.config);
+
+                this.deck = new Deck();
+                this.players = [];
+                this.communityCards = [];
+                this.pot = 0;
+                this.currentBet = 0;
+                this.lastRaise = 0;
+                this.dealerPosition = 0;
+                this.currentPlayerIndex = 0;
+                this.gamePhase = 'waiting';
+                this.smallBlind = 50;
+                this.bigBlind = 100;
+                this.roundBets = [];
+                this.actionCount = 0;
+
+                this.initPlayers();
+                setTimeout(() => this.newRound(), 1500);
+            }
+
+            get scene() {
+                return this.phaserGame.scene.scenes[0];
+            }
+
+            initPlayers() {
+                SEAT_POSITIONS.forEach((pos, i) => {
+                    this.players.push(new Player(
+                        i, pos.name, 10000, pos.isHuman,
+                        pos.isHuman ? null : AI_STYLES[i - 1]
+                    ));
+                });
+            }
+
+            updateUI() {
+                document.getElementById('pot-display').textContent = `$${this.pot.toLocaleString()}`;
+                document.getElementById('my-chips').textContent = `$${this.players[0].chips.toLocaleString()}`;
+                document.getElementById('current-bet').textContent = `$${this.currentBet.toLocaleString()}`;
+
+                const phaseNames = {
+                    'waiting': '대기중', 'preflop': '프리플롭', 'flop': '플롭',
+                    'turn': '턴', 'river': '리버', 'showdown': '쇼다운'
+                };
+                document.getElementById('game-phase').textContent = phaseNames[this.gamePhase] || this.gamePhase;
+
+                const callAmount = this.currentBet - this.players[0].bet;
+                document.getElementById('call-amount').textContent = `$${callAmount.toLocaleString()}`;
+
+                if (this.scene) {
+                    this.scene.updatePot(this.pot);
+                    this.players.forEach((p, i) => {
+                        this.scene.updatePlayer(i, p, i === this.currentPlayerIndex && this.isPlayerTurn());
+                    });
+                }
+            }
+
+            isPlayerTurn() {
+                return this.currentPlayerIndex === 0 &&
+                    !this.players[0].folded &&
+                    !this.players[0].allIn &&
+                    this.gamePhase !== 'waiting' &&
+                    this.gamePhase !== 'showdown';
+            }
+
+            enableButtons(enable) {
+                const player = this.players[0];
+                const callAmount = this.currentBet - player.bet;
+                const canCheck = callAmount === 0;
+                const canRaise = player.chips > callAmount;
+
+                document.getElementById('btn-die').disabled = !enable;
+                document.getElementById('btn-check').disabled = !enable || !canCheck;
+                document.getElementById('btn-call').disabled = !enable || canCheck;
+                document.getElementById('btn-pping').disabled = !enable || !canRaise;
+                document.getElementById('btn-ddadang').disabled = !enable || !canRaise || this.currentBet === 0;
+                document.getElementById('btn-half').disabled = !enable || !canRaise;
+                document.getElementById('btn-full').disabled = !enable || !canRaise;
+                document.getElementById('btn-allin').disabled = !enable;
+            }
+
+            showMessage(text, handRank = '') {
+                const overlay = document.getElementById('message-overlay');
+                document.getElementById('message-text').textContent = text;
+                document.getElementById('hand-rank').textContent = handRank;
+                overlay.classList.add('show');
+                setTimeout(() => overlay.classList.remove('show'), 2500);
+            }
+
+            newRound() {
+                // 게임 오버 체크
+                const activePlayers = this.players.filter(p => p.chips > 0);
+                if (activePlayers.length <= 1) {
+                    const winner = activePlayers[0] || this.players[0];
+                    this.showMessage(winner.isHuman ? '🎉 게임 승리!' : `${winner.name} 최종 승리!`);
+                    return;
+                }
+
+                // 리셋
+                this.deck.reset();
+                this.communityCards = [];
+                this.pot = 0;
+                this.currentBet = 0;
+                this.lastRaise = this.bigBlind;
+                this.actionCount = 0;
+                this.roundBets = [];
+
+                this.players.forEach(p => {
+                    p.reset();
+                    p.isActive = p.chips > 0;
+                });
+
+                // 딜러 이동
+                do {
+                    this.dealerPosition = (this.dealerPosition + 1) % 9;
+                } while (!this.players[this.dealerPosition].isActive);
+
+                if (this.scene) {
+                    this.scene.clearCards();
+                    this.scene.resetPlayerAreas();
+                    this.scene.moveDealerButton(this.dealerPosition);
+                }
+
+                // 블라인드
+                this.postBlinds();
+
+                // 카드 딜
+                this.dealCards();
+
+                this.gamePhase = 'preflop';
+                this.startBettingRound();
+            }
+
+            postBlinds() {
+                const sbPos = this.getNextActivePlayer(this.dealerPosition);
+                const bbPos = this.getNextActivePlayer(sbPos);
+
+                this.placeBet(sbPos, Math.min(this.smallBlind, this.players[sbPos].chips));
+                this.placeBet(bbPos, Math.min(this.bigBlind, this.players[bbPos].chips));
+                this.currentBet = this.bigBlind;
+            }
+
+            getNextActivePlayer(from) {
+                let pos = (from + 1) % 9;
+                while (!this.players[pos].isActive || this.players[pos].folded || this.players[pos].allIn) {
+                    pos = (pos + 1) % 9;
+                    if (pos === from) break;
+                }
+                return pos;
+            }
+
+            placeBet(playerIndex, amount) {
+                const player = this.players[playerIndex];
+                const actualAmount = Math.min(amount, player.chips);
+                player.chips -= actualAmount;
+                player.bet += actualAmount;
+                player.totalBet += actualAmount;
+                this.pot += actualAmount;
+
+                if (player.chips === 0) player.allIn = true;
+            }
+
+            dealCards() {
+                this.players.forEach((player, i) => {
+                    if (player.isActive) {
+                        player.cards = [this.deck.draw(), this.deck.draw()];
+                        setTimeout(() => {
+                            if (this.scene) {
+                                this.scene.showPlayerCards(i, player.cards, !player.isHuman);
+                            }
+                        }, i * 200);
+                    }
+                });
+            }
+
+            startBettingRound() {
+                this.roundBets = this.players.map(p => p.bet);
+                this.actionCount = 0;
+
+                // 첫 액션 플레이어 결정
+                if (this.gamePhase === 'preflop') {
+                    const bbPos = this.getNextActivePlayer(this.getNextActivePlayer(this.dealerPosition));
+                    this.currentPlayerIndex = this.getNextActivePlayer(bbPos);
+                } else {
+                    this.currentPlayerIndex = this.getNextActivePlayer(this.dealerPosition);
+                }
+
+                this.updateUI();
+                this.processCurrentPlayer();
+            }
+
+            processCurrentPlayer() {
+                const activePlayers = this.players.filter(p => p.isActive && !p.folded);
+                const playersCanAct = activePlayers.filter(p => !p.allIn);
+
+                // 게임 종료 조건
+                if (activePlayers.length <= 1) {
+                    this.endRound();
+                    return;
+                }
+
+                // 모두 올인이거나 한 명만 액션 가능
+                if (playersCanAct.length <= 1) {
+                    this.dealRemainingCards();
+                    return;
+                }
+
+                // 베팅 라운드 완료 체크
+                const allMatched = playersCanAct.every(p => p.bet === this.currentBet);
+                if (allMatched && this.actionCount >= playersCanAct.length) {
+                    this.nextPhase();
+                    return;
+                }
+
+                const player = this.players[this.currentPlayerIndex];
+
+                if (player.isHuman) {
+                    this.enableButtons(true);
+                } else if (player.isActive && !player.folded && !player.allIn) {
+                    this.enableButtons(false);
+                    setTimeout(() => this.aiAction(this.currentPlayerIndex), 800 + Math.random() * 500);
+                } else {
+                    this.moveToNextPlayer();
+                }
+            }
+
+            moveToNextPlayer() {
+                let attempts = 0;
+                do {
+                    this.currentPlayerIndex = (this.currentPlayerIndex + 1) % 9;
+                    attempts++;
+                } while ((this.players[this.currentPlayerIndex].folded ||
+                    !this.players[this.currentPlayerIndex].isActive ||
+                    this.players[this.currentPlayerIndex].allIn) && attempts < 9);
+
+                this.updateUI();
+                this.processCurrentPlayer();
+            }
+
+            // =============== 베팅 액션들 ===============
+            die() {
+                if (!this.isPlayerTurn()) return;
+                this.playerAction('fold');
+            }
+
+            check() {
+                if (!this.isPlayerTurn()) return;
+                if (this.currentBet - this.players[0].bet > 0) return;
+                this.playerAction('check');
+            }
+
+            call() {
+                if (!this.isPlayerTurn()) return;
+                const callAmount = this.currentBet - this.players[0].bet;
+                if (callAmount <= 0) return;
+                this.playerAction('call', callAmount);
+            }
+
+            pping() {
+                if (!this.isPlayerTurn()) return;
+                this.playerAction('raise', this.bigBlind);
+            }
+
+            ddadang() {
+                if (!this.isPlayerTurn()) return;
+                const raiseAmount = Math.max(this.currentBet * 2, this.bigBlind * 2);
+                this.playerAction('raise', raiseAmount);
+            }
+
+            half() {
+                if (!this.isPlayerTurn()) return;
+                const halfPot = Math.floor(this.pot / 2);
+                this.playerAction('raise', this.currentBet + Math.max(halfPot, this.bigBlind));
+            }
+
+            full() {
+                if (!this.isPlayerTurn()) return;
+                this.playerAction('raise', this.currentBet + this.pot);
+            }
+
+            allIn() {
+                if (!this.isPlayerTurn()) return;
+                this.playerAction('allin');
+            }
+
+            playerAction(action, amount = 0) {
+                this.enableButtons(false);
+                this.executeAction(0, action, amount);
+                this.actionCount++;
+                this.moveToNextPlayer();
+            }
+
+            executeAction(playerIndex, action, amount = 0) {
+                const player = this.players[playerIndex];
+                let actionDisplay = action;
+                let displayAmount = amount;
+
+                switch (action) {
+                    case 'fold':
+                        player.folded = true;
+                        actionDisplay = 'fold';
+                        break;
+                    case 'check':
+                        actionDisplay = 'check';
+                        break;
+                    case 'call':
+                        const callAmount = Math.min(this.currentBet - player.bet, player.chips);
+                        this.placeBet(playerIndex, callAmount);
+                        actionDisplay = 'call';
+                        displayAmount = callAmount;
+                        break;
+                    case 'raise':
+                        const raiseTotal = Math.min(amount, player.chips + player.bet);
+                        const additional = raiseTotal - player.bet;
+                        this.placeBet(playerIndex, additional);
+                        if (raiseTotal > this.currentBet) {
+                            this.lastRaise = raiseTotal - this.currentBet;
+                            this.currentBet = raiseTotal;
+                        }
+                        // 레이즈 타입 구분
+                        if (amount === this.bigBlind) {
+                            actionDisplay = 'pping';
+                        } else if (amount >= this.currentBet * 2 && amount <= this.currentBet * 2 + this.bigBlind) {
+                            actionDisplay = 'ddadang';
+                        } else {
+                            actionDisplay = 'raise';
+                        }
+                        displayAmount = raiseTotal;
+                        break;
+                    case 'allin':
+                        const allInAmount = player.chips;
+                        this.placeBet(playerIndex, allInAmount);
+                        if (player.bet > this.currentBet) {
+                            this.lastRaise = player.bet - this.currentBet;
+                            this.currentBet = player.bet;
+                        }
+                        actionDisplay = 'allin';
+                        break;
+                }
+
+                // 액션 버블 표시
+                if (this.scene) {
+                    let bubbleText = actionDisplay;
+                    if (actionDisplay === 'raise') {
+                        bubbleText = `$${displayAmount.toLocaleString()}`;
+                    } else if (actionDisplay === 'call') {
+                        bubbleText = `콜 $${displayAmount.toLocaleString()}`;
+                    }
+                    this.scene.showActionBubble(playerIndex, bubbleText, actionDisplay);
+                }
+
+                this.updateUI();
+            }
+
+            // =============== AI 로직 ===============
+            aiAction(playerIndex) {
+                const player = this.players[playerIndex];
+                const callAmount = this.currentBet - player.bet;
+                const handStrength = this.evaluateAIHand(playerIndex);
+                const style = player.aiStyle;
+                const random = Math.random();
+
+                let action = 'fold';
+                let amount = 0;
+
+                const isTight = style.includes('tight');
+                const isAggressive = style.includes('aggressive');
+
+                const foldThreshold = isTight ? 0.35 : 0.2;
+                const raiseThreshold = isAggressive ? 0.5 : 0.7;
+
+                if (handStrength < foldThreshold && callAmount > 0) {
+                    action = 'fold';
+                } else if (callAmount === 0) {
+                    if (handStrength > raiseThreshold && random < 0.6) {
+                        action = 'raise';
+                        const multiplier = isAggressive ? (2 + random * 2) : (1.5 + random);
+                        amount = Math.floor(this.currentBet + this.pot * 0.3 * multiplier);
+                    } else {
+                        action = 'check';
+                    }
+                } else if (handStrength > raiseThreshold && player.chips > callAmount * 2 && random < 0.5) {
+                    action = 'raise';
+                    amount = Math.min(this.currentBet * (isAggressive ? 3 : 2), player.chips + player.bet);
+                } else if (handStrength > foldThreshold) {
+                    action = 'call';
+                    amount = callAmount;
+                } else if (random < 0.15) {
+                    // 블러프
+                    action = random < 0.05 ? 'allin' : 'raise';
+                    amount = this.currentBet + this.pot;
+                }
+
+                // 액션 실행
+                this.executeAction(playerIndex, action, amount);
+                this.actionCount++;
+
+                // 메시지
+                const actionNames = {
+                    'fold': '다이', 'check': '체크', 'call': '콜',
+                    'raise': `레이즈 $${amount.toLocaleString()}`, 'allin': '올인!'
+                };
+                console.log(`${player.name}: ${actionNames[action]}`);
+
+                this.moveToNextPlayer();
+            }
+
+            evaluateAIHand(playerIndex) {
+                const player = this.players[playerIndex];
+                const allCards = [...player.cards, ...this.communityCards];
+
+                if (allCards.length >= 5) {
+                    const hand = HandEvaluator.evaluate(allCards);
+                    return Math.min((hand.rank / 10) * 0.9 + 0.1, 1);
+                }
+
+                // 프리플롭 핸드 강도
+                const c1 = player.cards[0], c2 = player.cards[1];
+                let strength = 0.25;
+
+                if (c1.value === c2.value) strength = 0.5 + (c1.value / 14) * 0.35;
+                if (c1.suit === c2.suit) strength += 0.08;
+                strength += (c1.value + c2.value) / 28 * 0.15;
+                if (Math.abs(c1.value - c2.value) <= 2) strength += 0.05;
+                if (c1.value >= 11 || c2.value >= 11) strength += 0.1;
+
+                return Math.min(strength, 1);
+            }
+
+            // =============== 게임 진행 ===============
+            nextPhase() {
+                this.players.forEach(p => p.bet = 0);
+                this.currentBet = 0;
+                this.lastRaise = this.bigBlind;
+
+                switch (this.gamePhase) {
+                    case 'preflop':
+                        this.gamePhase = 'flop';
+                        this.communityCards.push(this.deck.draw(), this.deck.draw(), this.deck.draw());
+                        break;
+                    case 'flop':
+                        this.gamePhase = 'turn';
+                        this.communityCards.push(this.deck.draw());
+                        break;
+                    case 'turn':
+                        this.gamePhase = 'river';
+                        this.communityCards.push(this.deck.draw());
+                        break;
+                    case 'river':
+                        this.showdown();
+                        return;
+                }
+
+                this.showMessage(`🃏 ${this.gamePhase.toUpperCase()}`);
+                setTimeout(() => {
+                    if (this.scene) this.scene.showCommunityCards(this.communityCards);
+                }, 300);
+
+                this.updateUI();
+                setTimeout(() => this.startBettingRound(), 1500);
+            }
+
+            dealRemainingCards() {
+                // 올인 상황 - 남은 카드 모두 오픈
+                while (this.communityCards.length < 5) {
+                    this.communityCards.push(this.deck.draw());
+                }
+
+                if (this.scene) this.scene.showCommunityCards(this.communityCards);
+
+                setTimeout(() => {
+                    this.showdown();
+                }, 2000);
+            }
+
+            showdown() {
+                this.gamePhase = 'showdown';
+                this.enableButtons(false);
+                this.showMessage('🎴 쇼다운!');
+
+                const activePlayers = this.players.filter(p => p.isActive && !p.folded);
+
+                // 모든 플레이어 카드 공개
+                activePlayers.forEach(p => {
+                    if (!p.isHuman && this.scene) {
+                        this.scene.revealPlayerCards(p.id, p.cards);
+                    }
+                });
+
+                setTimeout(() => {
+                    // 핸드 평가
+                    const hands = activePlayers.map(p => ({
+                        player: p,
+                        hand: HandEvaluator.evaluate([...p.cards, ...this.communityCards])
+                    }));
+
+                    hands.sort((a, b) => HandEvaluator.compareHands(b.hand, a.hand));
+
+                    // 승자 결정 (동점 처리)
+                    const winners = [hands[0]];
+                    for (let i = 1; i < hands.length; i++) {
+                        if (HandEvaluator.compareHands(hands[i].hand, hands[0].hand) === 0) {
+                            winners.push(hands[i]);
+                        } else break;
+                    }
+
+                    // 팟 분배
+                    const winAmount = Math.floor(this.pot / winners.length);
+                    winners.forEach(w => w.player.chips += winAmount);
+
+                    const winnerNames = winners.map(w => w.player.name).join(', ');
+                    const handName = winners[0].hand.name;
+
+                    this.showMessage(
+                        `🏆 ${winnerNames} 승리!`,
+                        `${handName} - $${winAmount.toLocaleString()} 획득`
+                    );
+
+                    this.updateUI();
+                }, 2500);
+            }
+
+            endRound() {
+                const winner = this.players.find(p => p.isActive && !p.folded);
+                if (winner) {
+                    winner.chips += this.pot;
+                    this.showMessage(`${winner.name} 승리! (상대 폴드)`);
+                }
+                this.updateUI();
+            }
+        }
+
+        // 게임 시작
+        let game;
+        window.onload = () => {
+            game = new HoldemGame();
+        };
+    </script>
+</body>
+
+</html>
